@@ -1,7 +1,8 @@
 export const CONFIG = Object.freeze({
   API_BASE: '',
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: '',
+  SUPABASE_URL: 'https://amdbfjbizavliiatvpnw.supabase.co',
+  SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_BO861GRlKmlZRLsWlPjDUQ_2f2qeL-c',
+  SUPABASE_AUTH_DOMAIN: 'delegados.local',
   SUPABASE_TABLES: Object.freeze({
     users: 'app_users',
     news: 'news',
@@ -15,6 +16,8 @@ export const CONFIG = Object.freeze({
   }),
   SUPABASE_RPC: Object.freeze({
     login: 'login_user',
-    register: 'register_user'
+    register: 'register_user',
+    cancelRegistration: 'cancel_user_registration',
+    deleteUser: 'delete_app_user'
   })
 });
