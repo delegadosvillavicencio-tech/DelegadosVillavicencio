@@ -3,23 +3,24 @@ DELEGADOS VILLAVICENCIO — 5.8.2
 Web/PWA:
 - index.html carga la aplicación desde src/ y los estilos compilados desde dist/output.css.
 - Ejecutar npm install y npm run build antes del despliegue. Vercel ejecuta el build configurado en vercel.json.
-- src/config.js permite configurar SUPABASE_URL y SUPABASE_ANON_KEY. Mientras estén vacíos, se usa almacenamiento local de demostración, que no sincroniza usuarios ni contenido entre dispositivos.
-- La integración de acceso espera las RPC login_user y register_user descritas en src/config.js. Antes de usar datos reales, implementar y verificar estas RPC y las políticas RLS de todas las tablas; la autorización del cliente no sustituye los controles del servidor.
+- src/config.js contiene la URL del proyecto y la clave SUPABASE_PUBLISHABLE_KEY pública. No colocar una clave secret/service_role en el frontend. Si falta una de las dos credenciales, la app usa almacenamiento local de demostración.
+- La autenticación usa Supabase Auth con el alias DNI@delegados.local y la contraseña; las contraseñas las gestiona Auth, no app_users. Desactivar la confirmación por correo porque el dominio interno no recibe mensajes. La cuenta queda inactiva hasta que la habilite administración.
+- supabase/migrations/202612010001_auth_rls.sql agrega user_id, las RPC de Auth/administración y las políticas RLS. Ejecutar y verificar esta migración en Supabase antes de desplegar esta versión de la app.
+- Roles de la interfaz: `Delegado`, `Comisión Directiva` y `Administrador`. También se reconoce `Admin` para el alta inicial. La vista pública lee news, meetings y docs; claims, proposals, meeting_notes y notifications se consultan con sesión. La app no consulta salary_periods actualmente: la escala se define en src/model.js.
+- Para iniciar el padrón: registrar la cuenta administradora desde la app y luego, desde SQL Editor, habilitarla con `UPDATE public.app_users SET role = 'Admin', active = true WHERE dni = 'DNI';`. Verificar la identidad antes de habilitar cuentas. Los alias internos no reciben correo ni permiten recuperación por email.
 
 Formularios públicos de reclamos y propuestas:
 - Reclamos: id, title, description, sector, priority, status, owner, authorName, anonymous, source, submissionType, createdAt, responsible, history y attachments.
 - Propuestas: id, title, description, sector, support, status, owner, authorName, anonymous, source, submissionType, createdAt, endorsers, comments y attachments.
 - Los datos de identidad son opcionales al elegir envío anónimo: anonymous=true, authorName=null y owner=null. Envíos con nombre desde visitantes no autenticados conservan authorName, pero owner=null; ese nombre no es una identidad verificada.
-- El cliente envía actualmente estas propiedades en camelCase y los arreglos history, attachments, endorsers y comments como JSON. Si las tablas usan snake_case, agregar un mapeo explícito en src/model.js antes de configurar Supabase.
-- Sin credenciales, los registros quedan únicamente en el almacenamiento local del dispositivo. La interfaz mantiene las consultas y la gestión de reclamos/propuestas para delegados autenticados.
+- El cliente envía actualmente estas propiedades en camelCase y los arreglos history, attachments, endorsers y comments como JSON. La migración usa nombres camelCase entrecomillados para mantener compatibilidad con PostgREST.
+- Sin credenciales, los registros quedan únicamente en el almacenamiento local del dispositivo. Reclamos y propuestas se insertan en Supabase; algunas pantallas (reuniones, notas, documentos, perfiles, archivos y cambios de gestión) todavía se guardan localmente y necesitan sincronización aparte.
 
-Políticas RLS requeridas antes de conectar Supabase:
-- Habilitar RLS en claims y proposals. No crear políticas de SELECT para anon: la consulta debe quedar limitada a delegados activos y administradores.
-- Permitir INSERT público solo para source='public_form' y el submissionType correspondiente a cada tabla. Validar en el servidor longitudes y campos permitidos; si anonymous=true, exigir authorName y owner nulos.
-- Para envíos identificados de visitantes, permitir authorName con owner nulo y tratarlo como texto no verificado. Para usuarios autenticados, verificar que owner coincida con el DNI asociado a su JWT y con una cuenta app_users activa.
-- Permitir SELECT a delegados activos y administradores mediante una función/política segura que compruebe app_users. Limitar UPDATE de los datos propios al propietario y reservar cambios de estado, asignación/responsable y gestión global a administradores; usar permisos por columna o RPC para impedir que el propietario altere campos administrativos o de identidad.
-- Reservar DELETE para administradores. No conceder UPDATE ni DELETE a anon. Aplicar controles equivalentes a las tablas privadas relacionadas y no exponer app_users públicamente.
-- El cliente no es una frontera de seguridad: las comprobaciones de permisos, estados, anonimato y límites deben repetirse en la base de datos/RPC.
+RLS y límites:
+- La migración habilita lectura pública de news, meetings (solo columnas públicas) y docs; salary_periods queda disponible aunque la app actualmente usa sus datos locales. Reclamos/propuestas no tienen lectura pública.
+- Admin (`Admin` o `Administrador`) tiene permisos completos. Perfiles activos leen su propio app_users; los roles activos leen reclamos/propuestas y notas, pueden crear reuniones y editar sus propios registros permitidos.
+- El cliente no es una frontera de seguridad. Verificar las políticas en Supabase antes de poner la integración en producción; el alta pública queda pendiente hasta que administración compruebe la identidad y active la cuenta.
+- Los envíos públicos limitan tipos, longitudes, arreglos y tamaño de adjuntos JSON; RLS no limita frecuencia por IP. Antes de promover el formulario a producción, añadir anti-spam y migrar archivos a Storage privado.
 
 Adjuntos:
 - Actualmente se leen como datos locales/base64 y se guardan junto al registro en attachments; esto no es almacenamiento compartido apropiado para producción.
