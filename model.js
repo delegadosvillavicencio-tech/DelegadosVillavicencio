@@ -69,6 +69,7 @@ export async function saveDemo(db){await idbPut(db); try{localStorage.setItem('d
 
 const AUTH_ACCESS_KEY='dv_token';
 const AUTH_REFRESH_KEY='dv_refresh_token';
+let authRefreshPromise=null;
 
 function supabaseApiKey(){return CONFIG.SUPABASE_PUBLISHABLE_KEY}
 function supabaseBaseUrl(){return CONFIG.SUPABASE_URL.replace(/\/+$/,'')}
@@ -116,12 +117,17 @@ export async function signOutUser(token=''){
  }
 }
 
-async function refreshAuthSession(){
- const refreshToken=localStorage.getItem(AUTH_REFRESH_KEY);
- if(!refreshToken)throw new Error('La sesión venció. Iniciá sesión nuevamente.');
- const session=await supabaseAuthRequest('token?grant_type=refresh_token',{body:{refresh_token:refreshToken}});
- saveAuthSession(session);
- return session.access_token;
+function refreshAuthSession(){
+ if(!authRefreshPromise){
+  authRefreshPromise=(async()=>{
+   const refreshToken=localStorage.getItem(AUTH_REFRESH_KEY);
+   if(!refreshToken)throw new Error('La sesión venció. Iniciá sesión nuevamente.');
+   const session=await supabaseAuthRequest('token?grant_type=refresh_token',{body:{refresh_token:refreshToken}});
+   saveAuthSession(session);
+   return session.access_token;
+  })().finally(()=>{authRefreshPromise=null});
+ }
+ return authRefreshPromise;
 }
 
 async function supabaseRequest(path,{method='GET',body,token,refreshSession=true}={}){
@@ -140,7 +146,8 @@ async function supabaseRequest(path,{method='GET',body,token,refreshSession=true
  });
  let response=await send(requestToken);
  if(response.status===401&&refreshSession&&requestToken&&localStorage.getItem(AUTH_REFRESH_KEY)){
-  requestToken=await refreshAuthSession();
+  const latestToken=localStorage.getItem(AUTH_ACCESS_KEY)||'';
+  requestToken=latestToken&&latestToken!==requestToken?latestToken:await refreshAuthSession();
   response=await send(requestToken);
  }
  return parseSupabaseResponse(response);

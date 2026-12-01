@@ -51,7 +51,7 @@
   <div class="dv-userbar">
     <div class="dv-avatar" id="dvHomeAvatar">💧</div>
     <div class="dv-greeting"><div id="hello">¡Hola!</div><small>Información, organización y respaldo siempre con vos.</small></div>
-    <div class="dv-user-actions"><button id="guestAccessButton" class="secondary" type="button" onclick="openLogin()">Acceso Delegados</button><div id="authSessionBadge" class="hidden"><span id="authSessionName"></span><small id="authSessionRole"></small><button type="button" class="secondary" onclick="logout()">Cerrar sesión</button></div><button type="button" class="secondary notification-button" id="homeBell" onclick="showPage('notifications')" aria-label="Notificaciones">Notificaciones<span id="dvHomeBadge" class="hidden">0</span></button></div>
+    <div class="dv-user-actions"><button id="guestAccessButton" class="secondary" type="button" onclick="openLogin()">Acceso Delegados</button><div id="authSessionBadge" class="hidden"><div class="session-identity"><span id="authSessionName"></span><small id="authSessionRole"></small></div><button type="button" class="secondary" onclick="logout()">Cerrar sesión</button></div><button type="button" class="secondary notification-button" id="homeBell" onclick="showPage('notifications')" aria-label="Notificaciones" title="Notificaciones">🔔<span id="dvHomeBadge" class="hidden">0</span></button></div>
   </div>
   <div id="storageNotice" class="note hidden" role="status" aria-live="polite"></div>
   <div id="stats" class="dv-legacy-target" aria-hidden="true"></div>

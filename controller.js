@@ -11,7 +11,7 @@ function showAuthForm(mode){const registering=mode==='register';el('loginForm').
 async function login(){const dni=el('dni').value.replace(/\D/g,'').slice(0,8),password=el('pin').value;el('dni').value=dni;try{const result=await loginUser(dni,password);session=result.user;authToken=result.token||'';if(authToken)localStorage.setItem('dv_token',authToken);await loadState();closeLogin();render();showPage('home')}catch(e){session=null;authToken='';clearAuthSession();el('loginError').textContent=e.message||'No se pudo iniciar sesión.';el('loginError').classList.remove('hidden')}}
 async function register(){const dni=el('registerDni').value.replace(/\D/g,'').slice(0,8),name=el('registerName').value.trim(),password=el('registerPassword').value,sector=el('registerSector').value.trim();el('registerDni').value=dni;try{await registerUser({dni,name,password,sector});el('registerSuccess').textContent='Registro recibido. Tu cuenta está pendiente de habilitación por la administración.';el('registerSuccess').classList.remove('hidden');el('registerError').classList.add('hidden');el('registerForm').reset()}catch(e){el('registerError').textContent=e.message||'No se pudo completar el registro.';el('registerError').classList.remove('hidden')}}
 async function logout(){const token=authToken;session=null;authToken='';try{await signOutUser(token)}catch(e){clearAuthSession();toast('Se cerró la sesión en este dispositivo, pero Supabase no confirmó la revocación.')}closeLogin();render();showPage('home')}
-async function restore(){if(!authToken)return;try{session=await getSessionUser(authToken);authToken=localStorage.getItem('dv_token')||authToken;await loadState()}catch{session=null;authToken='';clearAuthSession()}}
+async function restore(){if(!authToken)return;try{session=await getSessionUser(authToken);authToken=localStorage.getItem('dv_token')||authToken;await loadState()}catch(error){session=null;authToken='';clearAuthSession();if(db)db.syncError=error?.message||'No se pudo restaurar la sesión. Iniciá sesión nuevamente.'}}
 function requireSession(){if(session)return true;toast('Iniciá sesión como delegado para realizar esta acción.');openLogin();return false}
 function isAdmin(){return ['admin','administrador'].includes(String(session?.role||'').trim().toLowerCase())}
 const CLAIM_STATUSES=['Presentado','Pendiente','En análisis','En gestión','Esperando respuesta','Respondido','Resuelto','Cerrado'];
@@ -32,8 +32,10 @@ function render(){
  appView.render();
  const storageNotice=el('storageNotice');
  if(storageNotice){
-  storageNotice.textContent=db?.syncError?`No se pudieron cargar los datos sincronizados. Se muestran los datos locales disponibles. Detalle: ${db.syncError}`:'';
+  const sessionExpired=/jwt expired|invalid refresh token|session expired/i.test(db?.syncError||'');
+  storageNotice.textContent=db?.syncError?(sessionExpired?'La sesión venció y no se pudieron sincronizar los datos. Iniciá sesión nuevamente.':`No se pudieron cargar los datos sincronizados. Se muestran los datos locales disponibles. Detalle: ${db.syncError}`):'';
   storageNotice.classList.toggle('hidden',!db?.syncError);
+  storageNotice.setAttribute('role','alert');
  }
  const count=session?(db?.notifications||[]).filter(n=>!n.read).length:0;
  const badge=el('dv561Badge');
