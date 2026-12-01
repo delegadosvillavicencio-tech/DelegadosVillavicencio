@@ -67,25 +67,83 @@ export async function idbGet(){const d=await idbOpen();return new Promise((resol
 export async function idbPut(value){const d=await idbOpen();return new Promise((resolve,reject)=>{const t=d.transaction(DB_STORE,'readwrite');t.objectStore(DB_STORE).put(value,DB_ID);t.oncomplete=()=>resolve(true);t.onerror=()=>reject(t.error)})}
 export async function saveDemo(db){await idbPut(db); try{localStorage.setItem('dv_demo_users_v218',JSON.stringify(db.users||[]));localStorage.setItem('dv_demo_pins_v218',JSON.stringify(demoPins()))}catch(e){/* IndexedDB is the source of truth; avoid quota failures from localStorage */}}
 
-export function isSupabaseConfigured(){return Boolean(CONFIG.SUPABASE_URL&&CONFIG.SUPABASE_ANON_KEY)}
+const AUTH_ACCESS_KEY='dv_token';
+const AUTH_REFRESH_KEY='dv_refresh_token';
 
-async function supabaseRequest(path,{method='GET',body,token}={}){
+function supabaseApiKey(){return CONFIG.SUPABASE_PUBLISHABLE_KEY}
+function supabaseBaseUrl(){return CONFIG.SUPABASE_URL.replace(/\/+$/,'')}
+export function isSupabaseConfigured(){return Boolean(supabaseBaseUrl()&&supabaseApiKey())}
+
+async function parseSupabaseResponse(response){
+ const text=await response.text();
+ let data=null;
+ if(text){try{data=JSON.parse(text)}catch{throw new Error('Supabase devolvió una respuesta inválida.')}}
+ if(!response.ok)throw new Error(data?.msg||data?.message||data?.error_description||data?.hint||data?.error||'No se pudo completar la operación en Supabase.');
+ return data;
+}
+
+async function supabaseAuthRequest(path,{method='POST',body,token}={}){
  if(!isSupabaseConfigured())throw new Error('Supabase no está configurado.');
- const response=await fetch(`${CONFIG.SUPABASE_URL.replace(/\/$/,'')}/rest/v1/${path}`,{
+ const response=await fetch(`${supabaseBaseUrl()}/auth/v1/${path}`,{
   method,
   headers:{
-   apikey:CONFIG.SUPABASE_ANON_KEY,
-   Authorization:`Bearer ${token||CONFIG.SUPABASE_ANON_KEY}`,
+   apikey:supabaseApiKey(),
+   ...(token?{Authorization:`Bearer ${token}`}:{ }),
+   ...(body===undefined?{}:{'Content-Type':'application/json'})
+  },
+  ...(body===undefined?{}:{body:JSON.stringify(body)})
+ });
+ return parseSupabaseResponse(response);
+}
+
+function saveAuthSession(session){
+ if(!session?.access_token||!session?.refresh_token)throw new Error('Supabase no devolvió una sesión completa.');
+ localStorage.setItem(AUTH_ACCESS_KEY,session.access_token);
+ localStorage.setItem(AUTH_REFRESH_KEY,session.refresh_token);
+}
+
+export function clearAuthSession(){
+ localStorage.removeItem(AUTH_ACCESS_KEY);
+ localStorage.removeItem(AUTH_REFRESH_KEY);
+}
+
+export async function signOutUser(token=''){
+ try{
+  const activeToken=localStorage.getItem(AUTH_ACCESS_KEY)||token;
+  if(isSupabaseConfigured()&&activeToken&&!activeToken.startsWith('demo-'))await supabaseAuthRequest('logout',{token:activeToken});
+ }finally{
+  clearAuthSession();
+ }
+}
+
+async function refreshAuthSession(){
+ const refreshToken=localStorage.getItem(AUTH_REFRESH_KEY);
+ if(!refreshToken)throw new Error('La sesión venció. Iniciá sesión nuevamente.');
+ const session=await supabaseAuthRequest('token?grant_type=refresh_token',{body:{refresh_token:refreshToken}});
+ saveAuthSession(session);
+ return session.access_token;
+}
+
+async function supabaseRequest(path,{method='GET',body,token,refreshSession=true}={}){
+ if(!isSupabaseConfigured())throw new Error('Supabase no está configurado.');
+ const storedToken=localStorage.getItem(AUTH_ACCESS_KEY)||'';
+ let requestToken=refreshSession&&token&&storedToken?storedToken:token;
+ const send=accessToken=>fetch(`${supabaseBaseUrl()}/rest/v1/${path}`,{
+  method,
+  headers:{
+   apikey:supabaseApiKey(),
+   ...(accessToken?{Authorization:`Bearer ${accessToken}`}:{ }),
    'Content-Type':'application/json',
    ...(method==='GET'?{}:{Prefer:'return=representation'})
   },
   ...(body===undefined?{}:{body:JSON.stringify(body)})
  });
- const text=await response.text();
- let data=null;
- if(text){try{data=JSON.parse(text)}catch{throw new Error('Supabase devolvió una respuesta inválida.')}}
- if(!response.ok)throw new Error(data?.message||data?.error_description||data?.hint||'No se pudo completar la operación en Supabase.');
- return data;
+ let response=await send(requestToken);
+ if(response.status===401&&refreshSession&&requestToken&&localStorage.getItem(AUTH_REFRESH_KEY)){
+  requestToken=await refreshAuthSession();
+  response=await send(requestToken);
+ }
+ return parseSupabaseResponse(response);
 }
 
 export async function getAppState(token='',isAdmin=false){
@@ -97,7 +155,7 @@ export async function getAppState(token='',isAdmin=false){
   if(token)collections.push(['claims','claims'],['proposals','proposals'],['meetingNotes','meetingNotes'],['notifications','notifications']);
   if(token&&isAdmin)collections.push(['users','users']);
   try{
-   const remote=await Promise.all(collections.map(async([key,name])=>[key,await getSupabaseCollection(name,key==='users'?'select=dni,name,role,sector,active':'select=*',token)]));
+   const remote=await Promise.all(collections.map(async([key,name])=>[key,await getSupabaseCollection(name,key==='users'?'select=dni,name,role,sector,active':key==='meetings'?'select=id,title,date,time,place,status,attachments':'select=*',token)]));
    for(const [key,rows] of remote)state[key]=rows;
    delete state.syncError;
   }catch(error){
@@ -113,12 +171,24 @@ export async function saveAppState(state){
 
 export async function loginUser(dni,password){
  if(isSupabaseConfigured()){
-  const result=await supabaseRequest(`rpc/${CONFIG.SUPABASE_RPC.login}`,{method:'POST',body:{p_dni:dni,p_password:password}});
-  const payload=Array.isArray(result)?result[0]:result;
-  const user=payload?.user||payload;
-  if(!user?.dni)throw new Error('Respuesta de acceso inválida.');
-  if(user.active===false)throw new Error('Tu cuenta está pendiente de habilitación por el Administrador/Superusuario.');
-  return {user,token:payload?.token||''};
+  const cleanDni=String(dni||'').replace(/\D/g,'');
+  if(!/^\d{7,8}$/.test(cleanDni))throw new Error('El DNI debe tener 7 u 8 números.');
+  const email=`${cleanDni}@${CONFIG.SUPABASE_AUTH_DOMAIN}`;
+  const authSession=await supabaseAuthRequest('token?grant_type=password',{body:{email,password:String(password||'')}});
+  try{
+   const result=await supabaseRequest(`rpc/${CONFIG.SUPABASE_RPC.login}`,{method:'POST',body:{},token:authSession.access_token,refreshSession:false});
+   const payload=Array.isArray(result)?result[0]:result;
+   const user=payload?.user||payload;
+   if(!user?.dni)throw new Error('Respuesta de acceso inválida.');
+   if(user.active===false)throw new Error('Tu cuenta está pendiente de habilitación por el Administrador/Superusuario.');
+   saveAuthSession(authSession);
+   return {user,token:authSession.access_token};
+  }catch(error){
+   try{await supabaseAuthRequest('logout',{token:authSession.access_token})}
+   catch(logoutError){console.error('No se pudo cerrar la sesión pendiente de Supabase.',logoutError)}
+   clearAuthSession();
+   throw error;
+  }
  }
  const user=demoUsers().find(item=>String(item.dni)===dni);
  if(!user||user.active===false){
@@ -130,23 +200,26 @@ export async function loginUser(dni,password){
 }
 
 export async function getSessionUser(token){
- if(token.startsWith('demo-')){
+ if(token.startsWith('demo-')&&!isSupabaseConfigured()){
   const dni=token.slice(5);
   const user=demoUsers().find(item=>item.dni===dni);
   if(!user||user.active===false)throw new Error('Sesión no válida.');
   return user;
  }
  if(!isSupabaseConfigured())throw new Error('Sesión no válida.');
- const response=await fetch(`${CONFIG.SUPABASE_URL.replace(/\/$/,'')}/auth/v1/user`,{
-  headers:{apikey:CONFIG.SUPABASE_ANON_KEY,Authorization:`Bearer ${token}`}
- });
- if(!response.ok)throw new Error('Sesión no válida.');
- const identity=await response.json();
- const dni=identity?.user_metadata?.dni;
- if(!dni)throw new Error('La sesión no contiene un DNI asociado.');
- const profiles=await getSupabaseCollection('users',`select=dni,name,role,sector,active&dni=eq.${encodeURIComponent(dni)}`,token);
- const user=Array.isArray(profiles)?profiles[0]:null;
- if(!user||user.active===false)throw new Error('La cuenta está pendiente o deshabilitada.');
+ let accessToken=localStorage.getItem(AUTH_ACCESS_KEY)||token;
+ let identity;
+ try{identity=await supabaseAuthRequest('user',{method:'GET',token:accessToken})}
+ catch(error){
+  if(!localStorage.getItem(AUTH_REFRESH_KEY))throw new Error('Sesión no válida.');
+  accessToken=await refreshAuthSession();
+  identity=await supabaseAuthRequest('user',{method:'GET',token:accessToken});
+ }
+ if(!identity?.id)throw new Error('Sesión no válida.');
+ const result=await supabaseRequest(`rpc/${CONFIG.SUPABASE_RPC.login}`,{method:'POST',body:{},token:accessToken});
+ const payload=Array.isArray(result)?result[0]:result;
+ const user=payload?.user||payload;
+ if(!user?.dni||user.active===false)throw new Error('La cuenta está pendiente o deshabilitada.');
  return user;
 }
 
@@ -160,11 +233,30 @@ export async function registerUser({dni,name,password,sector=''}) {
  if(cleanPassword.length<8)throw new Error('La contraseña debe tener al menos 8 caracteres.');
  if(cleanSector.length>100)throw new Error('El sector no puede superar los 100 caracteres.');
  if(isSupabaseConfigured()){
-  const result=await supabaseRequest(`rpc/${CONFIG.SUPABASE_RPC.register}`,{
-   method:'POST',
-   body:{p_dni:cleanDni,p_name:cleanName,p_password:cleanPassword,p_sector:cleanSector||null}
-  });
-  return Array.isArray(result)?result[0]:result;
+  const email=`${cleanDni}@${CONFIG.SUPABASE_AUTH_DOMAIN}`;
+  const authSession=await supabaseAuthRequest('signup',{body:{email,password:cleanPassword,data:{dni:cleanDni}}});
+  if(!authSession?.access_token)throw new Error('El registro no devolvió una sesión. Desactivá la confirmación por correo en Supabase Auth: los alias @delegados.local no reciben emails.');
+  let registrationCancelled=false;
+  try{
+   const result=await supabaseRequest(`rpc/${CONFIG.SUPABASE_RPC.register}`,{
+    method:'POST',
+    body:{p_dni:cleanDni,p_name:cleanName,p_sector:cleanSector||null},
+    token:authSession.access_token,
+    refreshSession:false
+   });
+   return Array.isArray(result)?result[0]:result;
+  }catch(error){
+   try{
+    await supabaseRequest(`rpc/${CONFIG.SUPABASE_RPC.cancelRegistration}`,{method:'POST',body:{},token:authSession.access_token,refreshSession:false});
+    registrationCancelled=true;
+   }catch(cleanupError){console.error('No se pudo cancelar la cuenta Auth temporal después del error de registro.',cleanupError)}
+   throw error;
+  }finally{
+   if(!registrationCancelled){
+    try{await supabaseAuthRequest('logout',{token:authSession.access_token})}
+    catch(error){console.error('No se pudo cerrar la sesión temporal del registro.',error)}
+   }
+  }
  }
  const state=await getAppState();
  state.users=state.users||demoUsers();
@@ -258,7 +350,10 @@ export async function deleteRecord(collection,id,state,token=''){
  const table=CONFIG.SUPABASE_TABLES[collection];
  if(isSupabaseConfigured()&&!table)throw new Error(`Tabla Supabase no configurada para ${collection}.`);
  const key=collection==='users'?'dni':'id';
- if(isSupabaseConfigured())await supabaseRequest(`${table}?${key}=eq.${encodeURIComponent(id)}`,{method:'DELETE',token});
+ if(isSupabaseConfigured()){
+  if(collection==='users')await supabaseRequest(`rpc/${CONFIG.SUPABASE_RPC.deleteUser}`,{method:'POST',body:{p_dni:String(id)},token});
+  else await supabaseRequest(`${table}?${key}=eq.${encodeURIComponent(id)}`,{method:'DELETE',token});
+ }
  state[collection]=(state[collection]||[]).filter(item=>String(item[key])!==String(id));
  await saveAppState(state);
 }
