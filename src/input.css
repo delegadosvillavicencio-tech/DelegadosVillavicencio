@@ -15,6 +15,12 @@
 .dv-user-actions #authSessionBadge button{padding:7px 9px}
 .page-back{margin:0 0 12px}
 .notification-button{white-space:nowrap;padding:8px 10px;font-size:11px}
+#authSessionBadge{flex-direction:row;align-items:center;gap:8px;text-align:right}
+#authSessionBadge small{opacity:1;background:#eaf8f0;color:#16834b;padding:4px 8px;border-radius:999px;font-weight:800;white-space:nowrap}
+.dv-user-actions #authSessionBadge{align-items:center;flex-wrap:wrap}
+.dv-user-actions #authSessionBadge span{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#profileBox>.card{margin:16px 0 0!important;padding:14px 0 0!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.nav button[data-page="admin"].active{color:var(--blue);font-weight:900}
 .identity-choice label{display:flex;align-items:center;gap:9px;cursor:pointer}
 .identity-choice input[type="checkbox"]{width:18px;height:18px;flex:0 0 18px;margin:0;padding:0;accent-color:var(--blue)}
 
@@ -128,4 +134,19 @@ body{
 #appView.app > .bottom {
   flex: 0 0 auto;
   margin-top: auto;
+}
+
+.dv-user-actions{align-items:center}
+.dv-user-actions #authSessionBadge{flex-direction:row;align-items:center;gap:9px;text-align:left}
+.session-identity{display:grid;gap:3px;min-width:0}
+.dv-user-actions #authSessionBadge .session-identity span{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dv-user-actions #authSessionBadge .session-identity small{justify-self:end;padding:4px 8px;border-radius:999px;background:#eaf8f0;color:#16834b;font-size:10px;font-weight:800;line-height:1.2;white-space:nowrap}
+.dv-user-actions #homeBell{position:relative;display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;padding:0;border-radius:50%;font-size:19px}
+#dvHomeBadge{position:absolute;right:-4px;top:-5px;min-width:18px;height:18px;padding:0 4px;line-height:18px;border-radius:999px;background:#e3262e;color:#fff;font-size:10px;font-weight:900;border:2px solid #fff}
+#storageNotice[role="alert"]{margin:0 0 10px;border-color:#f0d99a;background:#fff9e8;color:#765500}
+@media(max-width:600px){
+  .dv-user-actions{flex-wrap:wrap}
+  .dv-user-actions #authSessionBadge{gap:7px}
+  .dv-user-actions #authSessionBadge .session-identity span{max-width:145px;font-size:11px}
+  .dv-user-actions #authSessionBadge>button{padding:8px 10px;font-size:10px}
 }
