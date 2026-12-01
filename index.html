@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#063b82">
+  <meta name="description" content="Información pública de Delegados Villavicencio: novedades, documentos, reuniones y escala salarial.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23063b82'/%3E%3Cpath d='M9 43 22 25l9 11 8-10 16 17H9Z' fill='white'/%3E%3C/svg%3E">
+  <title>Delegados Villavicencio</title>
+  
+
+
+
+
+
+  <link rel="stylesheet" href="./dist/output.css">
+</head>
+<body>
+<div id="loginView" class="login hidden">
+  <div class="loginbox">
+    <div class="loginlogo">DV</div>
+    <h1>Delegados Villavicencio</h1>
+    <p class="sub">Acceso para delegados y administración</p>
+    <div id="loginError" class="error hidden"></div>
+    <form id="loginForm">
+      <div class="field"><label for="dni">DNI</label><input id="dni" inputmode="numeric" maxlength="8" autocomplete="username" placeholder="Ej.: 32123456" required></div>
+      <div class="field"><label for="pin">Contraseña</label><div class="password-field"><input id="pin" type="password" autocomplete="current-password" spellcheck="false" maxlength="64" placeholder="Tu contraseña" required><button type="button" id="togglePin" aria-label="Mostrar contraseña">Mostrar</button></div></div>
+      <button id="loginBtn" class="primary" type="submit">Ingresar</button>
+      <button id="registerCta" class="secondary auth-switch" type="button">¿No tenés cuenta? Registrate</button>
+    </form>
+    <form id="registerForm" class="hidden">
+      <div id="registerError" class="error hidden"></div><div id="registerSuccess" class="note hidden" role="status"></div>
+      <div class="field"><label for="registerDni">DNI</label><input id="registerDni" inputmode="numeric" maxlength="8" autocomplete="username" required></div>
+      <div class="field"><label for="registerName">Nombre y apellido</label><input id="registerName" maxlength="100" autocomplete="name" required></div>
+      <div class="field"><label for="registerPassword">Contraseña (mínimo 8 caracteres)</label><input id="registerPassword" type="password" minlength="8" maxlength="64" autocomplete="new-password" required></div>
+      <div class="field"><label for="registerSector">Sector (opcional)</label><input id="registerSector" maxlength="100" autocomplete="organization-title"></div>
+      <button class="primary" type="submit">Enviar solicitud</button>
+      <button id="loginCta" class="secondary auth-switch" type="button">¿Ya tenés cuenta? Iniciar sesión</button>
+      <p class="note">La cuenta quedará pendiente hasta que la habilite la administración.</p>
+    </form>
+    <button type="button" class="secondary auth-back" onclick="closeLogin()">Volver a la página principal</button>
+  </div>
+</div>
+<div id="appView" class="app">
+  <header class="top"><div class="toprow"><div class="brand"><div class="logo">DV</div><div><strong>Delegados Villavicencio</strong><small>SUTIAGA – FATAGA</small></div></div><div style="display:flex;align-items:center;gap:8px"><button type="button" class="secondary notification-button" id="dv561Bell" onclick="showPage('notifications')" aria-label="Notificaciones" title="Notificaciones" style="position:relative">Notificaciones<span id="dv561Badge" class="hidden" style="position:absolute;right:-4px;top:-5px;min-width:18px;height:18px;padding:0 4px;line-height:18px;border-radius:999px;background:#e3262e;color:#fff;font-size:10px;font-weight:900;border:2px solid #fff">0</span></button><button type="button" class="secondary" id="topLoginButton" onclick="openLogin()">Acceso delegados</button><button type="button" class="secondary hidden" id="topLogoutButton" onclick="logout()">Cerrar sesión</button></div></div></header>
+  <main class="container">
+    <button id="pageBackButton" class="secondary page-back hidden" type="button" aria-label="Volver al inicio">Volver al inicio</button>
+    <section id="home" class="page active dv-home-redesign">
+  <div class="dv-cover"><img src="./assets/embedded-image-1.png" alt="Delegados Villavicencio - Rama Bebida"></div>
+  <div class="dv-userbar">
+    <div class="dv-avatar" id="dvHomeAvatar">💧</div>
+    <div class="dv-greeting"><div id="hello">¡Hola!</div><small>Información, organización y respaldo siempre con vos.</small></div>
+    <div class="dv-user-actions"><button id="guestAccessButton" class="secondary" type="button" onclick="openLogin()">Acceso Delegados</button><div id="authSessionBadge" class="hidden"><span id="authSessionName"></span><small id="authSessionRole"></small><button type="button" class="secondary" onclick="logout()">Cerrar sesión</button></div><button type="button" class="secondary notification-button" id="homeBell" onclick="showPage('notifications')" aria-label="Notificaciones">Notificaciones<span id="dvHomeBadge" class="hidden">0</span></button></div>
+  </div>
+  <div id="storageNotice" class="note hidden" role="status" aria-live="polite"></div>
+  <div id="stats" class="dv-legacy-target" aria-hidden="true"></div>
+  <section class="dv-latest">
+    <div class="dv-title-row"><div><span>INFORMACIÓN</span><h2>ÚLTIMAS NOVEDADES</h2></div><button type="button" onclick="showPage('news')">Ver más</button></div>
+    <div id="homeNews" class="dv-news-list"></div>
+  </section>
+  <section class="dv-quick">
+    <div class="dv-title-row"><div><span>ACCESOS DIRECTOS</span><h2>Todo en un solo lugar</h2></div></div>
+    <div class="dv-tiles">
+      <button class="dv-tile t-blue" onclick="showPage('news')"><b>📰</b><strong>Novedades</strong><small>Información actual</small></button>
+      <button class="dv-tile t-red" onclick="showPage('claims')"><b>📝</b><strong>Reclamos</strong><small>Seguimiento y gestión</small></button>
+      <button class="dv-tile t-green" onclick="showPage('proposals')"><b>💡</b><strong>Propuestas</strong><small>Ideas y participación</small></button>
+      <button class="dv-tile t-orange" onclick="showPage('meetings')"><b>👥</b><strong>Reuniones</strong><small>Actas y compromisos</small></button>
+      <button class="dv-tile t-purple" onclick="showPage('docs')"><b>📚</b><strong>Documentos</strong><small>Convenios y leyes</small></button>
+      <button class="dv-tile t-teal" onclick="showPage('salary')"><b>💰</b><strong>Escala Salarial</strong><small>Valores vigentes</small></button>
+      <button class="dv-tile t-yellow" onclick="showPage('salary')"><b>🧮</b><strong>Calculadora</strong><small>Sueldos y horas extras</small></button>
+      <button class="dv-tile t-dark" onclick="showPage('profile')"><b>👤</b><strong>Mi Perfil</strong><small>Datos y seguridad</small></button>
+    </div>
+  </section>
+  <div class="dv-wide-actions">
+    <button id="dvHomeAdmin" class="hidden" onclick="openAdminPanel()">⚙️ <span>Administración</span><small>Gestión de usuarios y contenido</small></button>
+    <button onclick="showPage('archive')">🗂️ <span>Archivados</span><small>Elementos guardados</small></button>
+  </div>
+  <section class="dv-quote">“La organización es la fuerza que convierte nuestros derechos en conquistas.”</section>
+  <div class="dv-footer"><b>DELEGADOS VILLAVICENCIO | RAMA BEBIDA</b><span>Juntos somos más fuertes.</span></div>
+</section>
+<section id="news" class="page"><div class="sectionhead"><h2>Novedades</h2><button id="adminNewsBtn" class="primary hidden" data-requires-admin onclick="openNewsModal()">+ Publicar</button></div><div id="newsList" class="list"></div></section>
+    <section id="claims" class="page"><div class="sectionhead"><h2>Reclamos</h2><button class="primary" onclick="openClaimModal()">+ Nuevo reclamo</button></div><div class="toolbar"><select id="claimFilter" onchange="render()"><option>Todos</option><option>Presentado</option><option>En gestión</option><option>Respondido</option><option>Resuelto</option></select></div><div id="claimsList" class="list"></div></section>
+        <section id="proposals" class="page"><div class="sectionhead"><h2>Propuestas</h2><button class="primary" onclick="openProposalModal()">+ Nueva propuesta</button></div><div id="proposalsList" class="list"></div></section>
+    <section id="docs" class="page"><div class="sectionhead"><h2>Documentos, convenios y leyes</h2><button id="adminDocBtn" class="primary hidden" data-requires-admin onclick="openDocModal()">+ Agregar documento</button></div><div class="toolbar" style="align-items:end;flex-wrap:wrap"><div class="field" style="flex:1;min-width:220px;margin:0"><label>🔎 Buscar archivos y documentos</label><input id="docSearch" type="search" placeholder="Nombre, categoría, palabra clave o archivo..." oninput="renderDocs()"></div><div class="field" style="margin:0"><label>Desde</label><input id="docDateFrom" type="date" onchange="renderDocs()"></div><div class="field" style="margin:0"><label>Hasta</label><input id="docDateTo" type="date" onchange="renderDocs()"></div><button type="button" class="secondary" onclick="clearDocSearch()">Limpiar</button></div><div id="docsList" class="list"></div><div class="card" style="margin-top:12px"><span class="tag green">SUTIAGA · FATAGA · Rama Bebida</span><h3>Convenio Colectivo de Trabajo 152/91</h3><p class="muted">Documentación oficial para consulta.</p><div class="actions"><a class="primary" href="https://www.fataga.com.ar/pag_web/docs/convenio_152_91_rama_bebida_TO2014.pdf" target="_blank" rel="noopener">📄 Ver convenio PDF</a><a class="secondary" href="https://fataga.com.ar/pag_web/docs/esc_ant_rama_bebida/2026_03_bebida.pdf" target="_blank" rel="noopener">💰 Escala marzo 2026 PDF</a></div></div><div class="card" style="margin-top:12px"><h3>Legislación laboral nacional</h3><div class="list"><div class="listitem"><b>Ley 20.744 — Contrato de Trabajo</b><p>Texto actualizado.</p><a class="secondary" href="https://www.argentina.gob.ar/normativa/nacional/25552/actualizacion" target="_blank" rel="noopener">Abrir fuente oficial</a></div><div class="listitem"><b>Ley 14.250 — Convenios Colectivos</b><p>Texto actualizado.</p><a class="secondary" href="https://www.argentina.gob.ar/normativa/nacional/norma-46379/actualizacion" target="_blank" rel="noopener">Abrir fuente oficial</a></div><div class="listitem"><b>Ley 19.587 — Higiene y Seguridad</b><p>Texto oficial.</p><a class="secondary" href="https://www.argentina.gob.ar/normativa/nacional/17612/texto" target="_blank" rel="noopener">Abrir fuente oficial</a></div></div></div><div class="card" style="margin-top:12px"><h3>Legislación provincial — Mendoza</h3><a class="secondary" href="https://www.argentina.gob.ar/normativa/provincial" target="_blank" rel="noopener">Consultar normativa oficial</a></div></section>
+    <section id="meetings" class="page"><div class="sectionhead"><h2>Reuniones y calendario</h2><button class="primary" data-requires-session onclick="openMeetingModal()">+ Nueva reunión</button><button class="secondary" data-requires-session onclick="openMeetingNotes()">📝 Bloc de notas</button></div><div id="meetingsList" class="list"></div></section>
+    <section id="salary" class="page"><div class="sectionhead"><h2>Escala y calculadoras</h2></div><div class="card"><span class="tag green">Rama Bebida · CCT 152/91</span><h3>Área</h3><div class="field"><label>Área</label><select id="salaryBranch" onchange="renderSalary()"><option value="Producción">Producción</option><option value="Mantenimiento">Mantenimiento</option></select></div><div class="field"><label>Período</label><select id="salaryPeriod" onchange="renderSalary()"><option value="mar2026">MAR–JUL 2026</option><option value="ago2026">AGO–NOV 2026</option><option value="dic2026">DIC 2026</option></select></div><div id="salaryPeriodNote" class="note"></div><div id="salaryList" class="list" style="margin-top:12px"></div></div><div class="card" style="margin-top:12px"><h3>Calculadora salarial</h3><div class="field"><label>Área</label><select id="salaryCalcBranch" onchange="syncSalaryBranch()"><option value="Producción">Producción</option><option value="Mantenimiento">Mantenimiento</option></select></div><div class="field"><label>Período</label><select id="salaryCalcPeriod" onchange="calcSalary()"><option value="mar2026">MAR–JUL 2026</option><option value="ago2026">AGO–NOV 2026</option><option value="dic2026">DIC 2026</option></select></div><div class="field"><label>Categoría</label><select id="salaryCat" onchange="calcSalary()"></select></div><div class="field"><label>Adicional (%)</label><input id="salaryExtra" type="number" value="0" min="0" max="100" oninput="calcSalary()"></div><div id="salaryResult" class="note">Seleccioná un área y categoría para calcular.</div></div><div class="card" style="margin-top:12px"><h3>Calculadora de horas extras</h3><p class="muted">El período, área y categoría determinan automáticamente el importe base. Se conserva el cálculo convencional aprobado de 50% y 100%.</p><div class="field"><label>Período</label><select id="otPeriod" onchange="syncOvertimeBase()"><option value="mar2026">MAR–JUL 2026</option><option value="ago2026">AGO–NOV 2026</option><option value="dic2026">DIC 2026</option></select></div><div class="field"><label>Área</label><select id="otBranch" onchange="refreshOvertimeCategories()"><option value="Producción">Producción</option><option value="Mantenimiento">Mantenimiento</option><option value="Administrativo">Administrativo</option></select></div><div class="field"><label>Categoría</label><select id="otCat" onchange="syncOvertimeBase()"></select></div><div class="field"><label>Básico de la categoría ($)</label><input id="otBase" type="number" min="0" step="0.01" readonly></div><div class="field"><label>Remuneración Mensual Íntegra (RMI) de referencia ($)</label><input id="otRmi" type="number" min="0" step="0.01" readonly></div><div class="field"><label>Divisor mensual de referencia</label><input id="otDivisor" type="number" value="200" min="1" step="1"></div><div class="field"><label>Horas extra al 50%</label><input id="ot50" type="number" value="0" min="0" step="0.5"></div><div class="field"><label>Horas extra al 100%</label><input id="ot100" type="number" value="0" min="0" step="0.5"></div><button class="primary" onclick="calcOvertime()">Calcular horas extras</button><div id="otResult" class="note">El cálculo se mostrará aquí.</div></div></section>
+    <section id="statsPage" class="page"><div class="sectionhead"><h2>Estadísticas y seguimiento</h2></div><div id="statsDetail" class="grid"></div><div class="card"><h3>Participación</h3><p class="kpi">Actividad acumulada de la demo</p><div class="progress" style="margin-top:10px"><span id="participationBar" style="width:68%"></span></div><p id="participationText" style="margin-top:8px">68% de participación</p></div></section>
+    <section id="notifications" class="page"><div class="sectionhead"><h2>Notificaciones</h2></div><div id="notificationsList" class="list"></div></section>
+    <section id="archive" class="page"><div class="sectionhead"><h2>📂 Archivados</h2></div><p class="kpi">Contenido retirado de las vistas activas y del centro de notificaciones, conservado para consulta.</p><div class="toolbar"><select id="archiveFilter" onchange="renderArchive()"><option value="Todos">Todos</option><option value="Novedades">Novedades</option><option value="Reclamos">Reclamos</option><option value="Propuestas">Propuestas</option></select></div><div id="archiveList" class="list"></div></section>
+    <section id="profile" class="page"><div class="sectionhead"><h2>Perfil y seguridad</h2></div><div id="profileBox" class="card"></div></section>
+    <section id="admin" class="page"><div class="adminbar"><b>Panel de administración</b><button class="secondary" onclick="showPage('home')">Volver al inicio</button></div><div class="section"><div class="grid" id="adminStats"></div><div class="sectionhead"><h2>Usuarios autorizados</h2><button class="primary" onclick="openUserModal()">+ Agregar usuario</button></div><div class="tablewrap"><table class="table"><thead><tr><th>Nombre</th><th>DNI</th><th>Rol</th><th>Sector</th><th>Estado</th><th>Acción</th></tr></thead><tbody id="usersTable"></tbody></table></div><div class="section"><div class="sectionhead"><h2>Gestión rápida</h2></div><div class="quick"><button type="button" onclick="showPage('news')">📰<br>Novedades</button><button type="button" onclick="showPage('claims')">📝<br>Reclamos</button><button type="button" onclick="showPage('proposals')">💡<br>Propuestas</button><button type="button" onclick="showPage('meetings')">📅<br>Reuniones</button><button type="button" onclick="showPage('statsPage')">📊<br>Estadísticas</button></div></div></div></section>
+  </main>
+  <div class="bottom"><nav class="nav"><button data-page="home" onclick="showPage('home')">Inicio</button><button data-page="news" onclick="showPage('news')">Novedades</button><button data-page="claims" onclick="showPage('claims')">Reclamos</button><button data-page="proposals" onclick="showPage('proposals')">Propuestas</button><button data-page="profile" onclick="showPage('profile')">Más</button></nav></div>
+</div>
+<div id="modal" class="modal hidden"><div id="modalBox" class="modalbox"></div></div>
+<div id="toast" class="toast hidden"></div>
+
+
+
+
+  <script type="module" src="./src/controller.js"></script>
+</body></html>
